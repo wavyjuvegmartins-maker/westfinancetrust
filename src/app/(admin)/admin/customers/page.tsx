@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Search, UserPlus } from "lucide-react";
-import { AdminPanel, PageTitle, PersonBadge, StatusPill, money, primaryAction } from "@/components/admin/ui";
+import { AccountStatusPills, AdminPanel, PageTitle, PersonBadge, StatusPill, money, primaryAction } from "@/components/admin/ui";
 import { listCustomers } from "@/lib/admin/queries";
 
 export const metadata: Metadata = { title: "Customers" };
@@ -60,8 +60,9 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
                     <span className="block truncate text-xs text-slate">
                       {c.user_id}, {c.accounts.length} {c.accounts.length === 1 ? "account" : "accounts"}
                     </span>
-                    <span className="mt-1 block">
+                    <span className="mt-1 flex flex-wrap gap-1.5">
                       <StatusPill status={c.status} mustChange={c.must_change_password} />
+                      <AccountStatusPills accounts={c.accounts} />
                     </span>
                   </span>
                   <span className="figures shrink-0 text-right text-sm font-semibold text-ink">{money(c.accounts.reduce((s, a) => s + a.balance, 0))}</span>
@@ -94,7 +95,10 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
                     <td className="px-5 py-3.5 text-slate">{c.accounts.length ? c.accounts.map((a) => a.name.split(" ")[0]).join(", ") : "None"}</td>
                     <td className="figures px-5 py-3.5 text-right font-semibold text-ink">{money(c.accounts.reduce((s, a) => s + a.balance, 0))}</td>
                     <td className="px-5 py-3.5">
-                      <StatusPill status={c.status} mustChange={c.must_change_password} />
+                      <span className="flex flex-wrap gap-1.5">
+                        <StatusPill status={c.status} mustChange={c.must_change_password} />
+                        <AccountStatusPills accounts={c.accounts} />
+                      </span>
                     </td>
                   </tr>
                 ))}

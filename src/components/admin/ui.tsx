@@ -31,6 +31,16 @@ export function StatusPill({ status, mustChange }: { status: string; mustChange?
   return <Pill className="bg-positive/10 text-positive">Active</Pill>;
 }
 
+/** One pill per bank account that's inactive or dormant, e.g. "Checking dormant". */
+export function AccountStatusPills({ accounts }: { accounts: { id: string; name: string; status: string }[] }) {
+  const paused = accounts.filter((a) => a.status === "inactive" || a.status === "dormant");
+  return paused.map((a) => (
+    <Pill key={a.id} className="bg-amber-soft text-amber-ink">
+      {a.name.split(" ")[0]} {a.status}
+    </Pill>
+  ));
+}
+
 export function Pill({ className, children }: { className?: string; children: React.ReactNode }) {
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", className)}>{children}</span>;
 }
