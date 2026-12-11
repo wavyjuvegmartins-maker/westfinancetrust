@@ -233,6 +233,55 @@ export async function openAdditionalAccount(profileId: string, type: (typeof acc
   return { ok: true, message: `${defaultNames[type]} opened, number ${result.account!.account_number}.` };
 }
 
+const accountStatuses = ["active", "inactive", "dormant"] as const;
+export type AdminAccountStatus = (typeof accountStatuses)[number];
+
+/** Marks a bank account active, inactive or dormant. Only active accounts can move money. */
+export async function setAccountStatus(accountId: string, status: AdminAccountStatus): Promise<AdminResult> {
+  const ctx = await staff(true);
+  if (!ctx) return { ok: false, message: "Only an admin can change an account’s status." };
+  if (!accountStatuses.includes(status)) return { ok: false, message: "Choose a status." };
+  const admin = createSupabaseAdminClient();
+  const { data: account } = await admin
+    .from("accounts")
+    .select("id, name, account_number, status, account_holders(profile_id, relationship)")
+    .eq("id", accountId)
+    .maybeSingle<{ id: string; name: string; account_number: string; status: string; account_holders: { profile_id: string; relationship: string }[] }>();
+  if (!account) return { ok: false, message: "That account doesn’t exist." };
+  if (account.status === "closed") return { ok: false, message: "That account is closed." };
+  if (account.status === status) return { ok: true, message: `${account.name} is already ${status}.` };
+
+  const { error } = await admin.from("accounts").update({ status }).eq("id", accountId).neq("status", "closed");
+  if (error) return { ok: false, message: "The status couldn’t be changed. Try again." };
+
+  const mask = account.account_number.slice(-4);
+  const holders = account.account_holders.map((h) => h.profile_id);
+  const notice =
+    status === "active"
+      ? { title: "Account reactivated", body: `Your ${account.name} ••${mask} is active again. You can move money in and out as usual.` }
+      : {
+          title: status === "dormant" ? "Account marked dormant" : "Account marked inactive",
+          body: `Your ${account.name} ••${mask} is now ${status}. Your balance is safe, but no money can move in or out until it’s reactivated. Call us or send a message to reactivate it.`,
+        };
+  if (holders.length) {
+    await admin.from("notifications").insert(holders.map((profile_id) => ({ profile_id, kind: "info", ...notice })));
+  }
+  const primary = account.account_holders.find((h) => h.relationship === "primary")?.profile_id ?? holders[0];
+  await admin.from("audit_log").insert({
+    actor_id: ctx.user.id,
+    action: "account_status",
+    target_type: primary ? "profile" : "account",
+    target_id: primary ?? accountId,
+    details: { account_id: accountId, name: account.name, account_mask: mask, from: account.status, to: status, reason: `${account.status} → ${status}` },
+  });
+  deliverEmailsSoon();
+  revalidatePath("/admin", "layout");
+  return {
+    ok: true,
+    message: status === "active" ? `${account.name} reactivated. The customer has been notified.` : `${account.name} marked ${status}. The customer has been notified.`,
+  };
+}
+
 /** Cash in or out at the branch. Posted through the audited database functions. */
 export async function postCash(kind: "deposit" | "withdrawal", values: CashMovementValues): Promise<AdminResult> {
   const ctx = await staff(true);

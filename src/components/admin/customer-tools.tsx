@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownToLine, ArrowUpFromLine, Ban, Building2, KeyRound, Loader2, Mail, Plus, RotateCcw, Trash2, User, UserPlus } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Building2, CircleDot, KeyRound, Loader2, Mail, Plus, RotateCcw, Trash2, User, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { CredentialsCard } from "@/components/admin/credentials-card";
 import { inputClass } from "@/components/forms/fields";
@@ -20,7 +20,9 @@ import {
   openAdditionalAccount,
   postCash,
   resetCustomerPassword,
+  setAccountStatus,
   setCustomerStatus,
+  type AdminAccountStatus,
   type Credentials,
 } from "@/lib/admin/actions";
 import { cashMovementSchema, payeeSchema, type CashMovementValues, type PayeeInput, type PayeeValues } from "@/lib/schemas";
@@ -439,6 +441,96 @@ export function RemovePayeeButton({ payeeId, name }: { payeeId: string; name: st
               }}
             >
               {busy && <Loader2 className="animate-spin" aria-hidden />} Remove payee
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/* ---------------------------------------- account status: inactive, dormant */
+
+const statusChoices: { id: AdminAccountStatus; label: string; body: string }[] = [
+  { id: "active", label: "Active", body: "Money moves in and out as usual." },
+  { id: "inactive", label: "Inactive", body: "Paused, for example at the customer’s request. Nothing can be paid in or out." },
+  { id: "dormant", label: "Dormant", body: "Unused for a long time. Nothing can be paid in or out until it’s reactivated." },
+];
+
+export function AccountStatusButton({ account }: { account: { id: string; name: string; number: string; status: string } }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState<AdminAccountStatus>("active");
+  const [busy, setBusy] = useState(false);
+  if (account.status === "closed") return null;
+
+  const save = async () => {
+    setBusy(true);
+    const res = await setAccountStatus(account.id, choice);
+    setBusy(false);
+    if (!res.ok) return toast.error(res.message);
+    toast.success(res.message);
+    setOpen(false);
+    router.refresh();
+  };
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline-ink"
+        size="sm"
+        className="rounded-full px-3"
+        onClick={() => {
+          setChoice(account.status === "active" ? "dormant" : "active");
+          setOpen(true);
+        }}
+      >
+        <CircleDot aria-hidden /> {account.status === "active" ? "Status" : "Reactivate"}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-xl">Account status</DialogTitle>
+            <DialogDescription>
+              {account.name} ••{account.number.slice(-4)} is {account.status} now. The customer is notified of any change, and their balance isn’t affected.
+            </DialogDescription>
+          </DialogHeader>
+          <fieldset className="grid gap-2">
+            <legend className="sr-only">New status</legend>
+            {statusChoices.map((c) => (
+              <label
+                key={c.id}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl px-4 py-3 ring-1 transition-colors",
+                  choice === c.id ? "bg-canvas ring-ink" : "ring-line hover:bg-canvas",
+                )}
+              >
+                <input
+                  type="radio"
+                  name={`status-${account.id}`}
+                  value={c.id}
+                  checked={choice === c.id}
+                  onChange={() => setChoice(c.id)}
+                  className="mt-1 size-4 accent-amber-strong"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    {c.label}
+                    {account.status === c.id ? " (current)" : ""}
+                  </span>
+                  <span className="block text-xs text-slate">{c.body}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline-ink" size="md" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="ink" size="md" onClick={save} disabled={busy || choice === account.status}>
+              {busy && <Loader2 className="animate-spin" aria-hidden />}
+              {choice === "active" ? "Reactivate" : `Mark ${choice}`}
             </Button>
           </DialogFooter>
         </DialogContent>

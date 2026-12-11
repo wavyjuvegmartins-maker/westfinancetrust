@@ -13,6 +13,7 @@ const actionLabel: Record<string, string> = {
   reset_password: "Reset a password",
   suspend: "Suspended a login",
   reactivate: "Reactivated a login",
+  account_status: "Changed an account’s status",
   add_payee: "Added a payee",
   remove_payee: "Removed a payee",
   customer_remove_payee: "Payee removed by customer",

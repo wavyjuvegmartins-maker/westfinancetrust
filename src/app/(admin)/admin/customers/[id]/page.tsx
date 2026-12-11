@@ -5,7 +5,7 @@ import { ArrowLeft, CreditCard, MessageCircle } from "lucide-react";
 import { CryptoTxnList } from "@/components/admin/crypto-list";
 import { CryptoAddressRow, CryptoPostButtons } from "@/components/admin/crypto-tools";
 import { RemoveDeviceButton } from "@/components/admin/device-tools";
-import { AddPayeeButton, CashButtons, LoginTools, OpenAccountButton, RemovePayeeButton } from "@/components/admin/customer-tools";
+import { AccountStatusButton, AddPayeeButton, CashButtons, LoginTools, OpenAccountButton, RemovePayeeButton } from "@/components/admin/customer-tools";
 import { CryptoCoin } from "@/components/crypto-coin";
 import { AdminPanel, PersonBadge, Pill, SignedMoney, StatusPill, money, shortDate, txnLabel } from "@/components/admin/ui";
 import { getSessionUser } from "@/lib/auth/session";
@@ -89,16 +89,23 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
                 {c.accounts.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-canvas px-4 py-4">
                     <span className="min-w-0">
-                      <span className="block font-semibold text-ink">{a.name}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-ink">{a.name}</span>
+                        {a.status !== "active" && (
+                          <Pill className={a.status === "dormant" || a.status === "inactive" ? "bg-amber-soft text-amber-ink" : "bg-line text-slate"}>
+                            {a.status}
+                          </Pill>
+                        )}
+                      </span>
                       <span className="text-xs text-slate">
                         No. {a.account_number}
                         {a.apy !== null ? `, ${a.apy.toFixed(2)}% APY` : ""}
-                        {a.status !== "active" ? `, ${a.status}` : ""}
                       </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-x-4 gap-y-3 max-sm:w-full max-sm:justify-between">
                       <span className="figures font-heading text-xl font-semibold text-ink">{money(a.balance)}</span>
                       <CashButtons account={{ id: a.id, number: a.account_number, name: a.name, balance: a.balance }} canPost={isAdmin && a.status === "active"} />
+                      {isAdmin && <AccountStatusButton account={{ id: a.id, name: a.name, number: a.account_number, status: a.status }} />}
                     </span>
                   </li>
                 ))}

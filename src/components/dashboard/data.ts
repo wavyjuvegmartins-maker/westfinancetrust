@@ -28,7 +28,8 @@ export type Account = {
   balance: number;
   apy?: number;
   maturesOn?: string;
-  canTransact: boolean; // false for view-only access
+  canTransact: boolean; // false for view-only access, or when the account isn't active
+  status: "active" | "frozen" | "inactive" | "dormant"; // closed accounts aren't loaded
 };
 
 export type SpendCategory = "groceries" | "dining" | "transport" | "shopping" | "bills" | "entertainment" | "other";

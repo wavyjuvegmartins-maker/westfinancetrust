@@ -42,7 +42,15 @@ export function MoveView() {
               {state.accounts.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
                   <span>
-                    <span className="block text-sm font-semibold text-ink">{a.name}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-ink">{a.name}</span>
+                      {a.status !== "active" && (
+                        <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[0.7rem] font-semibold text-amber-ink capitalize">{a.status}</span>
+                      )}
+                    </span>
+                    {a.status !== "active" && (
+                      <span className="block text-xs text-slate">No money can move in or out. Message us to reactivate it.</span>
+                    )}
                     <span className="text-xs text-slate">
                       ••{a.mask}
                       {a.apy ? `, ${formatRate(a.apy)} APY` : ""}

@@ -25,7 +25,7 @@ type AccountRow = {
   balance: string | number;
   apy: string | number | null;
   matures_on: string | null;
-  status: "active" | "frozen" | "closed";
+  status: "active" | "frozen" | "closed" | "inactive" | "dormant";
 };
 
 type TxnRow = {
@@ -139,6 +139,7 @@ export async function loadBank(supabase: SupabaseClient, user: UserProfile): Pro
       apy: a.apy === null ? undefined : num(a.apy),
       maturesOn: a.matures_on ?? undefined,
       canTransact: canTransact && a.status === "active",
+      status: a.status === "closed" ? "active" : a.status,
     };
   });
   const ids = accounts.map((a) => a.id);

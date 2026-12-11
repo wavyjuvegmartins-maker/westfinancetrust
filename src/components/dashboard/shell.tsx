@@ -10,6 +10,7 @@ import {
   Bell,
   Bitcoin,
   CircleAlert,
+  CirclePause,
   CreditCard,
   Ellipsis,
   Eye,
@@ -189,6 +190,14 @@ function Sidebar() {
             Your card is frozen
           </Link>
         )}
+        {state.accounts
+          .filter((a) => a.status === "inactive" || a.status === "dormant")
+          .map((a) => (
+            <Link key={a.id} href="/dashboard/move" className="flex items-center gap-2.5 rounded-xl bg-amber/10 px-3 py-2.5 text-sm text-white/85 ring-1 ring-amber/20">
+              <CirclePause className="size-4 shrink-0 text-amber" aria-hidden />
+              Your {a.short} is {a.status}
+            </Link>
+          ))}
         <div className="rounded-2xl bg-white/[0.05] p-4 ring-1 ring-white/10">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <ShieldCheck className="size-4 text-amber" aria-hidden />
